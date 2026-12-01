@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MEMORY QUEST 3D — Jogo da Memória Temático</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* ============================================================================
+           RESET & VARIÁVEIS DE TEMA DINÂMICO
+           ============================================================================ */
+        :root {
+            --bg-gradient: radial-gradient(circle at top left, #0f172a 0%, #020617 100%);
+            --accent: #38bdf8;
+            --accent-secondary: #818cf8;
+            --accent-glow: rgba(56, 189, 248, 0.38);
+            --card-back-grad: linear-gradient(135deg, #0ea5e9 0%, #3b82f6 50%, #6366f1 100%);
+            --glass-bg: rgba(15, 23, 42, 0.72);
+            --glass-border: rgba(255, 255, 255, 0.14);
+        }
+
+        /* Tema: Bandeiras do Mundo */
+        body[data-theme="flags"] {
+            --bg-gradient: radial-gradient(circle at top left, #064e3b 0%, #022c22 50%, #030712 100%);
+            --accent: #34d399;
+            --accent-secondary: #fbbf24;
+            --accent-glow: rgba(52, 211, 153, 0.38);
+            --card-back-grad: linear-gradient(135deg, #10b981 0%, #059669 55%, #0284c7 100%);
+        }
+
+        /* Tema: História & Civilizações */
+        body[data-theme="history"] {
+            --bg-gradient: radial-gradient(circle at top left, #451a03 0%, #1c1917 55%, #09090b 100%);
+            --accent: #fbbf24;
+            --accent-secondary: #f97316;
+            --accent-glow: rgba(251, 191, 36, 0.38);
+            --card-back-grad: linear-gradient(135deg, #d97706 0%, #b45309 55%, #78350f 100%);
+        }
+
+        /* Tema: Espaço & Astronomia */
+        body[data-theme="space"] {
+            --bg-gradient: radial-gradient(circle at top left, #2e1065 0%, #0f172a 55%, #020617 100%);
+            --accent: #e879f9;
+            --accent-secondary: #38bdf8;
+            --accent-glow: rgba(232, 121, 249, 0.4);
+            --card-back-grad: linear-gradient(135deg, #a855f7 0%, #6366f1 55%, #ec4899 100%);
+        }
+
+        /* ============================================================================
+           ESTILOS VISUAIS DE CARTAS (SKINS DE ACABAMENTO)
+           ============================================================================ */
+        body[data-card-style="holo"] .card-back {
+            background: linear-gradient(125deg, #06b6d4, #8b5cf6, #ec4899, #f59e0b);
+            background-size: 260% 260%;
+            animation: holoShimmer 5s ease infinite;
+            border: 2px solid rgba(255, 255, 255, 0.65);
+        }
+
+        body[data-card-style="holo"] .card-front {
+            background: linear-gradient(145deg, #1e1b4b 0%, #311042 50%, #0f172a 100%);
+            box-shadow: 0 0 18px rgba(232, 121, 249, 0.3);
+        }
+
+        @keyframes holoShimmer {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        body[data-card-style="royal"] .card-back {
+            background: linear-gradient(135deg, #78350f 0%, #b45309 45%, #f59e0b 100%);
+            border: 2px solid #fde68a;
+            box-shadow: 0 10px 25px rgba(245, 158, 11, 0.3);
+        }
+
+        body[data-card-style="royal"] .card-front {
+            background: linear-gradient(160deg, #1c1917 0%, #292524 100%);
+            border: 2px solid #fbbf24;
+        }
+
+        body[data-card-style="minimal"] .card-back {
+            background: rgba(30, 41, 59, 0.92);
+            border: 1.5px solid rgba(255, 255, 255, 0.25);
+        }
+
+        body[data-card-style="minimal"] .card-back::before {
+            border-style: solid;
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+
+        body[data-card-style="minimal"] .card-front {
+            background: #0f172a;
+            border-width: 1.5px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            min-height: 100vh;
+            background: var(--bg-gradient);
+            color: #f8fafc;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 18px 16px 32px;
+            transition: background 0.5s ease;
+            overflow-x: hidden;
+        }
+
+        /* Partículas decorativas sutis no fundo */
+        .bg-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(90px);
+            opacity: 0.25;
+            pointer-events: none;
+            z-index: 0;
+            transition: background 0.5s ease;
+        }
+        .bg-orb-1 {
+            width: 340px;
+            height: 340px;
+            top: -80px;
+            left: -80px;
+            background: var(--accent);
+        }
+        .bg-orb-2 {
+            width: 380px;
+            height: 380px;
+            bottom: -100px;
+            right: -80px;
+            background: var(--accent-secondary);
+        }
+
+        /* Contêiner Principal */
+        .app-container {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 960px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* Cabeçalho */
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 16px 22px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+        }
+
+        .brand {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .brand-tag {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: var(--accent);
+            text-transform: uppercase;
+        }
+
+        .brand h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.35rem, 3vw, 1.9rem);
+            font-weight: 900;
+            letter-spacing: 1.5px;
+            background: linear-gradient(180deg, #ffffff 20%, #cbd5e1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Painel de Estatísticas (Tempo, Movimentos, Pares, Estrelas) */
+        .stats-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .stat-card {
+            background: rgba(2, 6, 23, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
+            padding: 8px 14px;
+            min-width: 88px;
+            text-align: center;
+        }
+
+        .stat-card span {
+            display: block;
+            font-size: 0.64rem;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: #94a3b8;
+            font-weight: 800;
+        }
+
+        .stat-card strong {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #ffffff;
+            margin-top: 2px;
+            display: block;
+        }
+
+        .stat-card.accent strong {
+            color: var(--accent);
+        }
+
+        /* Barra de Controles: Temas, Dificuldade e Ações */
+        .controls-panel {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            padding: 12px 18px;
+        }
+
+        .theme-selector, .difficulty-selector, .action-buttons {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .pill-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1.5px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            padding: 8px 13px;
+            color: #cbd5e1;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .pill-btn:hover {
+            background: rgba(255, 255, 255, 0.14);
+            transform: translateY(-2px);
+            color: #ffffff;
+        }
+
+        .pill-btn.active {
+            background: rgba(255, 255, 255, 0.14);
+            border-color: var(--accent);
+            box-shadow: 0 0 16px var(--accent-glow);
+            color: #ffffff;
+        }
+
+        .primary-action-btn {
+            background: var(--card-back-grad);
+            border: none;
+            border-radius: 12px;
+            padding: 9px 16px;
+            color: #ffffff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.76rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            cursor: pointer;
+            box-shadow: 0 8px 22px var(--accent-glow);
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .primary-action-btn:hover {
+            transform: translateY(-2px) scale(1.02);
+            filter: brightness(1.1);
+        }
+
+        .primary-action-btn:active {
+            transform: scale(0.96);
+        }
+
+        /* ============================================================================
+           TABULEIRO E CARTAS COM ANIMAÇÃO 3D REAL (CSS PERSPECTIVE + PRESERVE-3D)
+           ============================================================================ */
+        .board-wrapper {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .memory-grid {
+            display: grid;
+            gap: 14px;
+            perspective: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Grids responsivos por tamanho */
+        .memory-grid.size-12 {
+            grid-template-columns: repeat(4, 1fr);
+            max-width: 680px;
+        }
+
+        .memory-grid.size-16 {
+            grid-template-columns: repeat(4, 1fr);
+            max-width: 720px;
+        }
+
+        .memory-grid.size-20 {
+            grid-template-columns: repeat(5, 1fr);
+            max-width: 840px;
+        }
+
+        @media (max-width: 600px) {
+            .board-wrapper { padding: 12px; }
+            .memory-grid { gap: 9px; }
+            .memory-grid.size-20 {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        /* Estrutura da Carta 3D */
+        .card {
+            aspect-ratio: 3 / 3.4;
+            position: relative;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transition: transform 0.55s cubic-bezier(0.34, 1.45, 0.64, 1);
+            border-radius: 16px;
+        }
+
+        .card:hover:not(.flipped):not(.matched) {
+            transform: translateY(-5px) rotateY(10deg) scale(1.02);
+        }
+
+        /* Reflexo de brilho deslizante nas cartas */
+        .card-face::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -75%;
+            width: 50%;
+            height: 200%;
+            background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.22) 50%, rgba(255,255,255,0) 100%);
+            transform: rotate(25deg);
+            transition: left 0.55s ease;
+            pointer-events: none;
+        }
+
+        .card:hover .card-face::after {
+            left: 135%;
+        }
+
+        /* Barra de Progresso do Tabuleiro */
+        .progress-track {
+            width: 100%;
+            height: 7px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--card-back-grad);
+            box-shadow: 0 0 12px var(--accent-glow);
+            border-radius: 999px;
+            transition: width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .card.flipped,
+        .card.matched {
+            transform: rotateY(180deg);
+            cursor: default;
+        }
+
+        .card.matched {
+            animation: matchPulse 0.55s ease;
+        }
+
+        @keyframes matchPulse {
+            0% { transform: rotateY(180deg) scale(1); }
+            50% { transform: rotateY(180deg) scale(1.08); }
+            100% { transform: rotateY(180deg) scale(1); }
+        }
+
+        .card.shake {
+            animation: wrongShake 0.4s ease;
+        }
+
+        @keyframes wrongShake {
+            0%, 100% { transform: rotateY(180deg) translateX(0); }
+            25% { transform: rotateY(180deg) translateX(-7px); }
+            75% { transform: rotateY(180deg) translateX(7px); }
+        }
+
+        .card-face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+            overflow: hidden;
+        }
+
+        /* Verso da Carta (Fechada) */
+        .card-back {
+            background: var(--card-back-grad);
+            border: 2px solid rgba(255, 255, 255, 0.28);
+        }
+
+        .card-back::before {
+            content: '';
+            position: absolute;
+            inset: 7px;
+            border: 1.5px dashed rgba(255, 255, 255, 0.35);
+            border-radius: 11px;
+            pointer-events: none;
+        }
+
+        .card-back-icon {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.3rem, 3vw, 1.8rem);
+            font-weight: 900;
+            color: rgba(255, 255, 255, 0.9);
+            text-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Frente da Carta (Aberta com Conteúdo Temático) */
+        .card-front {
+            background: linear-gradient(160deg, #1e293b 0%, #0f172a 100%);
+            border: 2px solid var(--accent);
+            transform: rotateY(180deg);
+            text-align: center;
+            gap: 6px;
+        }
+
+        .card-front.clue-variant {
+            background: linear-gradient(160deg, #0f172a 0%, #1e1b4b 100%);
+            border-style: dashed;
+        }
+
+        .card.matched .card-front {
+            border-color: #10b981;
+            border-style: solid;
+            background: linear-gradient(160deg, #064e3b 0%, #0f172a 100%);
+            box-shadow: 0 0 22px rgba(16, 185, 129, 0.45);
+        }
+
+        .card-emoji {
+            font-size: clamp(1.9rem, 4.5vw, 2.9rem);
+            line-height: 1.1;
+            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.4));
+        }
+
+        .card-title {
+            font-size: clamp(0.68rem, 1.5vw, 0.84rem);
+            font-weight: 800;
+            color: #f1f5f9;
+            letter-spacing: 0.4px;
+            line-height: 1.2;
+        }
+
+        .card-sub {
+            font-size: 0.62rem;
+            color: var(--accent);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        /* ============================================================================
+           MODAL DE VITÓRIA & CURIOSIDADE EDUCATIVA
+           ============================================================================ */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.82);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            z-index: 50;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .modal-backdrop.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .victory-card {
+            background: linear-gradient(165deg, #0f172a 0%, #1e1b4b 100%);
+            border: 1.5px solid var(--accent);
+            border-radius: 24px;
+            padding: 28px;
+            max-width: 460px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 25px 70px rgba(0, 0, 0, 0.8), 0 0 35px var(--accent-glow);
+            transform: scale(0.88);
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .modal-backdrop.visible .victory-card {
+            transform: scale(1);
+        }
+
+        .stars-row {
+            font-size: 2.2rem;
+            margin: 8px 0 12px;
+            letter-spacing: 6px;
+        }
+
+        .victory-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 16px 0;
+        }
+
+        .v-stat {
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: 14px;
+            padding: 10px 8px;
+        }
+
+        .v-stat span {
+            display: block;
+            font-size: 0.65rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+
+        .v-stat strong {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.15rem;
+            color: #ffffff;
+            margin-top: 3px;
+            display: block;
+        }
+
+        .fun-fact-box {
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.28);
+            border-radius: 14px;
+            padding: 12px 14px;
+            font-size: 0.8rem;
+            color: #e2e8f0;
+            line-height: 1.45;
+            margin-bottom: 18px;
+            text-align: left;
+        }
+
+        /* Confetes simples em CSS/JS */
+        .confetti {
+            position: fixed;
+            width: 9px;
+            height: 9px;
+            top: -12px;
+            z-index: 60;
+            pointer-events: none;
+            border-radius: 2px;
+            animation: confettiFall linear forwards;
+        }
+
+        @keyframes confettiFall {
+            to {
+                transform: translateY(105vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body data-theme="tech">
+
+<div class="bg-orb bg-orb-1"></div>
+<div class="bg-orb bg-orb-2"></div>
+
+<div class="app-container">
+    <!-- Cabeçalho e Placar -->
+    <header>
+        <div class="brand">
+            <span class="brand-tag">EDUTAINMENT ARCADE 3D</span>
+            <h1>MEMORY QUEST 3D</h1>
+        </div>
+
+        <div class="stats-bar">
+            <div class="stat-card accent">
+                <span>Tempo</span>
+                <strong id="timer-display">00:00</strong>
+            </div>
+            <div class="stat-card">
+                <span>Movimentos</span>
+                <strong id="moves-display">0</strong>
+            </div>
+            <div class="stat-card">
+                <span>Pares</span>
+                <strong id="pairs-display">0 / 8</strong>
+            </div>
+            <div class="stat-card">
+                <span>Recorde</span>
+                <strong id="best-display">--</strong>
+            </div>
+        </div>
+    </header>
+
+    <!-- Painel de Seleção de Temas, Grid e Botões -->
+    <section class="controls-panel">
+        <div class="theme-selector" id="theme-selector">
+            <button class="pill-btn active" data-theme="tech">💻 Programação</button>
+            <button class="pill-btn" data-theme="flags">🌍 Bandeiras</button>
+            <button class="pill-btn" data-theme="history">🏛️ História</button>
+            <button class="pill-btn" data-theme="space">🪐 Astronomia</button>
+        </div>
+
+        <div class="difficulty-selector" id="difficulty-selector">
+            <button class="pill-btn" data-size="12">4×3 Fácil</button>
+            <button class="pill-btn active" data-size="16">4×4 Médio</button>
+            <button class="pill-btn" data-size="20">5×4 Difícil</button>
+        </div>
+
+        <div class="difficulty-selector" id="style-selector" title="Escolha o acabamento visual das cartas">
+            <button class="pill-btn active" data-style="neon">✨ Cyber Neon</button>
+            <button class="pill-btn" data-style="holo">🌈 Holográfico</button>
+            <button class="pill-btn" data-style="royal">👑 Dourado Real</button>
+            <button class="pill-btn" data-style="minimal">🧊 Minimalista</button>
+        </div>
+
+        <div class="action-buttons">
+            <button class="pill-btn" id="mode-toggle-btn" title="Alterna entre Pares Iguais e Associação Conceito ↔ Resposta">🧠 Modo: Associação</button>
+            <button class="pill-btn" id="shuffle-trap-btn" title="Quando ativo, errar 2 vezes seguidas troca 2 cartas de lugar!">🔀 Embaralhar ao Errar: ON</button>
+            <button class="pill-btn" id="peek-btn" title="Revela todas as cartas por 1,5 segundo (1x por partida)">👁️ Espiar</button>
+            <button class="pill-btn" id="sound-toggle-btn" title="Ligar/Desligar Música e Efeitos">🔊</button>
+            <button class="primary-action-btn" id="restart-btn">↻ Novo Baralho</button>
+        </div>
+    </section>
+
+    <!-- Tabuleiro 3D -->
+    <main class="board-wrapper">
+        <div class="progress-track">
+            <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <div class="memory-grid size-16" id="memory-grid"></div>
+    </main>
+</div>
+
+<!-- Modal de Vitória -->
+<div class="modal-backdrop" id="victory-modal">
+    <div class="victory-card">
+        <span class="brand-tag">DESAFIO CONCLUÍDO!</span>
+        <h2 style="font-family: 'Orbitron', sans-serif; font-size: 1.7rem; margin-top: 4px;">MEMÓRIA DE MESTRE</h2>
+        <div class="stars-row" id="victory-stars">⭐⭐⭐</div>
+
+        <div class="victory-stats">
+            <div class="v-stat">
+                <span>Tempo Final</span>
+                <strong id="v-time">00:00</strong>
+            </div>
+            <div class="v-stat">
+                <span>Movimentos</span>
+                <strong id="v-moves">0</strong>
+            </div>
+            <div class="v-stat">
+                <span>Pontuação</span>
+                <strong id="v-score" style="color: var(--accent);">0</strong>
+            </div>
+        </div>
+
+        <div class="fun-fact-box" id="victory-fact">
+            💡 <strong>Curiosidade do Tema:</strong> ...
+        </div>
+
+        <button class="primary-action-btn" id="play-again-btn" style="width: 100%; justify-content: center; padding: 14px; font-size: 0.9rem;">
+            Jogar Novamente
+        </button>
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * MEMORY QUEST 3D — LÓGICA DO JOGO, TEMAS EDUCATIVOS E SÍNTESE DE ÁUDIO
+ * ============================================================================
+ */
+
+const THEMES_DATA = {
+    tech: {
+        name: 'Programação',
+        scale: [261.63, 329.63, 392.00, 493.88, 523.25, 392.00, 329.63, 293.66],
+        fact: 'O primeiro "bug" de computador registrado na história foi uma mariposa real encontrada dentro do computador Harvard Mark II em 1947 por Grace Hopper!',
+        cards: [
+            { icon: '🌐', title: 'HTML5', sub: 'Linguagem', clueIcon: '🏗️', clueTitle: 'Estrutura Web', clueSub: 'Tags & Semântica' },
+            { icon: '🎨', title: 'CSS3', sub: 'Estilização', clueIcon: '✨', clueTitle: 'Layout & Cores', clueSub: 'Flexbox & Grid' },
+            { icon: '⚡', title: 'JavaScript', sub: 'Programação', clueIcon: '⚙️', clueTitle: 'Interatividade', clueSub: 'Lógica no Navegador' },
+            { icon: '🐍', title: 'Python', sub: 'Linguagem', clueIcon: '🤖', clueTitle: 'IA & Ciência de Dados', clueSub: 'Sintaxe Simples' },
+            { icon: '🐙', title: 'Git & GitHub', sub: 'Ferramenta', clueIcon: '🌿', clueTitle: 'Controle de Versão', clueSub: 'Commits & Branches' },
+            { icon: '🗄️', title: 'Banco SQL', sub: 'Armazenamento', clueIcon: '📊', clueTitle: 'Tabelas & Consultas', clueSub: 'SELECT & JOIN' },
+            { icon: '🧩', title: 'Algoritmo', sub: 'Lógica', clueIcon: '📝', clueTitle: 'Passo a Passo', clueSub: 'Resolução Lógica' },
+            { icon: '🔐', title: 'Criptografia', sub: 'Segurança', clueIcon: '🛡️', clueTitle: 'Proteção de Dados', clueSub: 'Chaves & Hash' },
+            { icon: '☁️', title: 'Cloud Computing', sub: 'Infraestrutura', clueIcon: '🌍', clueTitle: 'Servidores Online', clueSub: 'Acesso Remoto' },
+            { icon: '🐧', title: 'Linux', sub: 'Sistema Operacional', clueIcon: '💻', clueTitle: 'Código Aberto', clueSub: 'Terminal & Kernel' },
+            { icon: '🔌', title: 'API REST', sub: 'Integração', clueIcon: '🔄', clueTitle: 'Troca de JSON', clueSub: 'Cliente ↔ Servidor' },
+            { icon: '🐞', title: 'Debugging', sub: 'Manutenção', clueIcon: '🔍', clueTitle: 'Caça aos Erros', clueSub: 'Testes & Logs' },
+            { icon: '📱', title: 'Design Responsivo', sub: 'Interface', clueIcon: '📐', clueTitle: 'Adaptação de Tela', clueSub: 'Mobile & Desktop' },
+            { icon: '🧠', title: 'Machine Learning', sub: 'Inteligência Artificial', clueIcon: '📈', clueTitle: 'Aprendizado de Máquina', clueSub: 'Padrões & Modelos' },
+            { icon: '📦', title: 'Docker', sub: 'DevOps', clueIcon: '🚢', clueTitle: 'Contêineres', clueSub: 'Ambiente Isolado' },
+            { icon: '⚙️', title: 'Compilador', sub: 'Tradução', clueIcon: '0️⃣', clueTitle: 'Código de Máquina', clueSub: 'Binário 0 e 1' }
+        ]
+    },
+    flags: {
+        name: 'Bandeiras',
+        scale: [293.66, 369.99, 440.00, 587.33, 493.88, 440.00, 369.99, 329.63],
+        fact: 'A bandeira do Nepal é a única bandeira nacional do mundo que não tem formato retangular ou quadrado — ela é formada por dois triângulos sobrepostos!',
+        cards: [
+            { icon: '🇧🇷', title: 'Brasil', sub: 'América do Sul', clueIcon: '🏛️', clueTitle: 'Brasília', clueSub: 'Capital do Brasil' },
+            { icon: '🇯🇵', title: 'Japão', sub: 'Ásia', clueIcon: '🗼', clueTitle: 'Tóquio', clueSub: 'Capital do Japão' },
+            { icon: '🇨🇦', title: 'Canadá', sub: 'América do Norte', clueIcon: '🍁', clueTitle: 'Ottawa', clueSub: 'Capital do Canadá' },
+            { icon: '🇩🇪', title: 'Alemanha', sub: 'Europa', clueIcon: '🏰', clueTitle: 'Berlim', clueSub: 'Capital da Alemanha' },
+            { icon: '🇦🇷', title: 'Argentina', sub: 'América do Sul', clueIcon: '💃', clueTitle: 'Buenos Aires', clueSub: 'Capital da Argentina' },
+            { icon: '🇮🇹', title: 'Itália', sub: 'Europa', clueIcon: '🍕', clueTitle: 'Roma', clueSub: 'Capital da Itália' },
+            { icon: '🇰🇷', title: 'Coreia do Sul', sub: 'Ásia', clueIcon: '🏙️', clueTitle: 'Seul', clueSub: 'Capital da Coreia' },
+            { icon: '🇵🇹', title: 'Portugal', sub: 'Europa', clueIcon: '🚋', clueTitle: 'Lisboa', clueSub: 'Capital de Portugal' },
+            { icon: '🇦🇺', title: 'Austrália', sub: 'Oceania', clueIcon: '🦘', clueTitle: 'Camberra', clueSub: 'Capital da Austrália' },
+            { icon: '🇿🇦', title: 'África do Sul', sub: 'África', clueIcon: '🦁', clueTitle: 'Pretória', clueSub: 'Capital Executiva' },
+            { icon: '🇫🇷', title: 'França', sub: 'Europa', clueIcon: '🗼', clueTitle: 'Paris', clueSub: 'Capital da França' },
+            { icon: '🇲🇽', title: 'México', sub: 'América do Norte', clueIcon: '🌮', clueTitle: 'Cidade do México', clueSub: 'Capital do México' },
+            { icon: '🇪🇬', title: 'Egito', sub: 'África', clueIcon: '🐫', clueTitle: 'Cairo', clueSub: 'Capital do Egito' },
+            { icon: '🇬🇧', title: 'Reino Unido', sub: 'Europa', clueIcon: '🕰️', clueTitle: 'Londres', clueSub: 'Capital Britânica' },
+            { icon: '🇪🇸', title: 'Espanha', sub: 'Europa', clueIcon: '🏟️', clueTitle: 'Madri', clueSub: 'Capital da Espanha' },
+            { icon: '🇨🇱', title: 'Chile', sub: 'América do Sul', clueIcon: '🏔️', clueTitle: 'Santiago', clueSub: 'Capital do Chile' }
+        ]
+    },
+    history: {
+        name: 'História',
+        scale: [220.00, 261.63, 329.63, 392.00, 440.00, 392.00, 329.63, 246.94],
+        fact: 'As Grandes Pirâmides de Gizé, no Egito, foram construídas há mais de 4.500 anos e permaneceram como as estruturas mais altas feitas pelo homem por quase 3.800 anos.',
+        cards: [
+            { icon: '🏺', title: 'Egito Antigo', sub: 'Antiguidade', clueIcon: '🔺', clueTitle: 'Pirâmides & Faraós', clueSub: 'Rio Nilo' },
+            { icon: '🏛️', title: 'Grécia Antiga', sub: 'Antiguidade', clueIcon: '🦉', clueTitle: 'Democracia & Filosofia', clueSub: 'Atenas' },
+            { icon: '⚔️', title: 'Império Romano', sub: 'Antiguidade', clueIcon: '🏟️', clueTitle: 'Coliseu & Direito', clueSub: 'Senado Romano' },
+            { icon: '🧭', title: 'Grandes Navegações', sub: 'Século XV', clueIcon: '⛵', clueTitle: 'Caravelas & Rotas', clueSub: 'Expansão Marítima' },
+            { icon: '🏰', title: 'Idade Média', sub: 'Séculos V–XV', clueIcon: '🛡️', clueTitle: 'Feudalismo & Castelos', clueSub: 'Cavaleiros' },
+            { icon: '🚂', title: 'Rev. Industrial', sub: 'Século XVIII', clueIcon: '🏭', clueTitle: 'Máquina a Vapor', clueSub: 'Fábricas' },
+            { icon: '🗿', title: 'Civilização Inca', sub: 'América Pré-Colombiana', clueIcon: '⛰️', clueTitle: 'Machu Picchu', clueSub: 'Cordilheira dos Andes' },
+            { icon: '📜', title: 'Iluminismo', sub: 'Século XVIII', clueIcon: '💡', clueTitle: 'Razão & Ciência', clueSub: 'Século das Luzes' },
+            { icon: '🚀', title: 'Corrida Espacial', sub: 'Século XX', clueIcon: '👨‍🚀', clueTitle: 'Chegada à Lua (1969)', clueSub: 'Guerra Fria' },
+            { icon: '🦖', title: 'Pré-História', sub: 'Antes da Escrita', clueIcon: '🔥', clueTitle: 'Domínio do Fogo', clueSub: 'Arte Rupestre' },
+            { icon: '🎨', title: 'Renascimento', sub: 'Séculos XIV–XVI', clueIcon: '🖼️', clueTitle: 'Leonardo da Vinci', clueSub: 'Humanismo' },
+            { icon: '🖨️', title: 'Imprensa de Gutenberg', sub: 'Século XV', clueIcon: '📚', clueTitle: 'Tipos Móveis', clueSub: 'Difusão dos Livros' },
+            { icon: '⚖️', title: 'Revolução Francesa', sub: '1789', clueIcon: '🗽', clueTitle: 'Liberdade & Igualdade', clueSub: 'Queda da Bastilha' },
+            { icon: '🧱', title: 'Muralha da China', sub: 'China Antiga', clueIcon: '🐉', clueTitle: 'Defesa Imperial', clueSub: 'Dinastia Qin' },
+            { icon: '✍️', title: 'Mesopotâmia', sub: 'Crescente Fértil', clueIcon: '📜', clueTitle: 'Escrita Cuneiforme', clueSub: 'Código de Hamurabi' },
+            { icon: '⚓', title: 'Independência do Brasil', sub: '1822', clueIcon: '🇧🇷', clueTitle: 'Grito do Ipiranga', clueSub: 'Dom Pedro I' }
+        ]
+    },
+    space: {
+        name: 'Astronomia',
+        scale: [329.63, 392.00, 493.88, 587.33, 659.25, 587.33, 493.88, 392.00],
+        fact: 'Um dia em Vênus (tempo que o planeta leva para girar em torno de si mesmo) é mais longo do que um ano venusiano (tempo que leva para dar a volta ao redor do Sol)!',
+        cards: [
+            { icon: '☀️', title: 'Sol', sub: 'Estrela Central', clueIcon: '🔥', clueTitle: 'Fusão Nuclear', clueSub: 'Sistema Solar' },
+            { icon: '🌍', title: 'Terra', sub: '3º Planeta', clueIcon: '💧', clueTitle: 'Água Líquida & Vida', clueSub: 'Biosfera' },
+            { icon: '🪐', title: 'Saturno', sub: 'Gigante Gasoso', clueIcon: '💍', clueTitle: 'Anéis de Gelo', clueSub: '6º Planeta' },
+            { icon: '🌕', title: 'Lua', sub: 'Satélite Natural', clueIcon: '🌊', clueTitle: 'Controle das Marés', clueSub: 'Fases Lunares' },
+            { icon: '☄️', title: 'Cometa', sub: 'Corpo Celeste', clueIcon: '✨', clueTitle: 'Cauda Luminosa', clueSub: 'Gelo & Poeira' },
+            { icon: '🌌', title: 'Via Láctea', sub: 'Galáxia Espiral', clueIcon: '⭐', clueTitle: 'Bilhões de Estrelas', clueSub: 'Nosso Lar Cósmico' },
+            { icon: '🔭', title: 'Telescópio Webb', sub: 'Observatório', clueIcon: '👁️', clueTitle: 'Luz Infravermelha', clueSub: 'Universo Primitivo' },
+            { icon: '🛸', title: 'Estação Espacial', sub: 'Órbita Terrestre', clueIcon: '🧑‍🚀', clueTitle: 'Laboratório em Órbita', clueSub: 'Microgravidade' },
+            { icon: '🔴', title: 'Marte', sub: '4º Planeta', clueIcon: '🌋', clueTitle: 'Monte Olimpo', clueSub: 'Óxido de Ferro' },
+            { icon: '🕳️', title: 'Buraco Negro', sub: 'Singularidade', clueIcon: '🌀', clueTitle: 'Horizonte de Eventos', clueSub: 'Gravidade Extrema' },
+            { icon: '⚡', title: 'Júpiter', sub: 'Maior Planeta', clueIcon: '🌪️', clueTitle: 'Grande Mancha Vermelha', clueSub: '5º Planeta' },
+            { icon: '🌠', title: 'Supernova', sub: 'Fenômeno Estelar', clueIcon: '💥', clueTitle: 'Explosão de Estrela', clueSub: 'Elementos Pesados' },
+            { icon: '🛰️', title: 'Satélite Artificial', sub: 'Tecnologia', clueIcon: '📡', clueTitle: 'GPS & Comunicação', clueSub: 'Órbita' },
+            { icon: '🌑', title: 'Eclipse Solar', sub: 'Alinhamento', clueIcon: '🕶️', clueTitle: 'Lua Bloqueia o Sol', clueSub: 'Sombra na Terra' },
+            { icon: '❄️', title: 'Netuno', sub: '8º Planeta', clueIcon: '💨', clueTitle: 'Ventos Supersônicos', clueSub: 'Gigante de Gelo' },
+            { icon: '🪨', title: 'Cinturão de Asteroides', sub: 'Região Orbital', clueIcon: '☄️', clueTitle: 'Entre Marte e Júpiter', clueSub: 'Rochas Espaciais' }
+        ]
+    }
+};
+
+/* ============================================================================
+   GERENCIADOR DE ÁUDIO SINTETIZADO + MÚSICA AMBIENTE DINÂMICA
+   ============================================================================ */
+class MemorySoundFX {
+    constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.bgmTimer = null;
+        this.bgmStep = 0;
+        this.isPlayingMusic = false;
+        this.currentScale = THEMES_DATA.tech.scale;
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+    }
+
+    setThemeScale(themeKey) {
+        if (THEMES_DATA[themeKey]) {
+            this.currentScale = THEMES_DATA[themeKey].scale;
+        }
+    }
+
+    startBackgroundMusic() {
+        if (this.muted || this.isPlayingMusic) return;
+        this.init();
+        this.isPlayingMusic = true;
+        this.bgmStep = 0;
+
+        this.bgmTimer = setInterval(() => {
+            if (this.muted || !this.isPlayingMusic || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            const noteFreq = this.currentScale[this.bgmStep % this.currentScale.length];
+
+            // Nota melódica suave
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(noteFreq, now);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.032, now + 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.55);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.58);
+
+            // Grave ambiente a cada 4 batidas
+            if (this.bgmStep % 4 === 0) {
+                const bass = this.ctx.createOscillator();
+                const bassGain = this.ctx.createGain();
+                bass.type = 'triangle';
+                bass.frequency.setValueAtTime(this.currentScale[0] * 0.5, now);
+                bassGain.gain.setValueAtTime(0.001, now);
+                bassGain.gain.linearRampToValueAtTime(0.038, now + 0.12);
+                bassGain.gain.exponentialRampToValueAtTime(0.0008, now + 1.2);
+                bass.connect(bassGain);
+                bassGain.connect(this.ctx.destination);
+                bass.start(now);
+                bass.stop(now + 1.25);
+            }
+
+            this.bgmStep++;
+        }, 460);
+    }
+
+    stopBackgroundMusic() {
+        this.isPlayingMusic = false;
+        if (this.bgmTimer) {
+            clearInterval(this.bgmTimer);
+            this.bgmTimer = null;
+        }
+    }
+
+    playFlip() {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.08);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+    }
+
+    playMatch() {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+            gain.gain.setValueAtTime(0.13, now + idx * 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.25);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.06);
+            osc.stop(now + idx * 0.06 + 0.26);
+        });
+    }
+
+    playMismatch() {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.linearRampToValueAtTime(135, now + 0.2);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.23);
+    }
+
+    playVictory() {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+            gain.gain.setValueAtTime(0.16, now + idx * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.4);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.09);
+            osc.stop(now + idx * 0.09 + 0.42);
+        });
+    }
+}
+
+/* ============================================================================
+   CONTROLADOR PRINCIPAL DO JOGO DA MEMÓRIA 3D
+   ============================================================================ */
+class MemoryQuestGame {
+    constructor() {
+        this.sound = new MemorySoundFX();
+        this.currentTheme = 'tech';
+        this.boardSize = 16; // 12, 16 ou 20 cartas
+        this.associationMode = true; // true = Conceito ↔ Definição | false = Pares Idênticos
+        this.shuffleOnMiss = true; // Embaralha 2 cartas fechadas a cada 2 erros seguidos
+        this.consecutiveMisses = 0;
+        this.lastUsedTitles = new Set(); // Evita repetir imediatamente o mesmo conjunto de cartas
+
+        this.flippedCards = [];
+        this.matchedPairs = 0;
+        this.totalPairs = 8;
+        this.moves = 0;
+        this.seconds = 0;
+        this.timerInterval = null;
+        this.gameStarted = false;
+        this.lockBoard = false;
+        this.peekUsed = false;
+
+        this.gridEl = document.getElementById('memory-grid');
+        this.timerEl = document.getElementById('timer-display');
+        this.movesEl = document.getElementById('moves-display');
+        this.pairsEl = document.getElementById('pairs-display');
+        this.bestEl = document.getElementById('best-display');
+
+        this.bindEvents();
+        this.setupBoard();
+    }
+
+    bindEvents() {
+        // Troca de tema
+        document.querySelectorAll('#theme-selector .pill-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#theme-selector .pill-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                this.currentTheme = btn.dataset.theme;
+                document.body.setAttribute('data-theme', this.currentTheme);
+                this.sound.setThemeScale(this.currentTheme);
+                this.lastUsedTitles.clear();
+                this.setupBoard();
+            });
+        });
+
+        // Troca de tamanho do grid
+        document.querySelectorAll('#difficulty-selector .pill-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#difficulty-selector .pill-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                this.boardSize = parseInt(btn.dataset.size, 10);
+                this.setupBoard();
+            });
+        });
+
+        // Troca de estilo visual das cartas
+        document.querySelectorAll('#style-selector .pill-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#style-selector .pill-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                document.body.setAttribute('data-card-style', btn.dataset.style);
+                this.sound.playFlip();
+            });
+        });
+
+        // Alternar Modo Associação vs Pares Iguais
+        document.getElementById('mode-toggle-btn').addEventListener('click', (e) => {
+            this.associationMode = !this.associationMode;
+            e.target.textContent = this.associationMode ? '🧠 Modo: Associação' : '👯 Modo: Clássico';
+            this.setupBoard();
+        });
+
+        // Alternar Embaralhar ao Errar (Desafio anti-repetição)
+        document.getElementById('shuffle-trap-btn').addEventListener('click', (e) => {
+            this.shuffleOnMiss = !this.shuffleOnMiss;
+            e.target.textContent = this.shuffleOnMiss ? '🔀 Embaralhar ao Errar: ON' : '🔀 Embaralhar ao Errar: OFF';
+        });
+
+        // Botão Espiar (revela as cartas brevemente 1 vez por partida)
+        document.getElementById('peek-btn').addEventListener('click', () => this.usePeek());
+
+        // Som e Música de Fundo
+        document.getElementById('sound-toggle-btn').addEventListener('click', (e) => {
+            this.sound.muted = !this.sound.muted;
+            e.target.textContent = this.sound.muted ? '🔇' : '🔊';
+            if (this.sound.muted) {
+                this.sound.stopBackgroundMusic();
+            } else if (this.gameStarted) {
+                this.sound.startBackgroundMusic();
+            }
+        });
+
+        // Reiniciar e Jogar Novamente
+        document.getElementById('restart-btn').addEventListener('click', () => this.setupBoard());
+        document.getElementById('play-again-btn').addEventListener('click', () => {
+            document.getElementById('victory-modal').classList.remove('visible');
+            this.setupBoard();
+        });
+    }
+
+    getBestRecordKey() {
+        const modeTag = this.associationMode ? 'assoc' : 'classic';
+        return `memoryquest_best_${this.currentTheme}_${this.boardSize}_${modeTag}`;
+    }
+
+    updateBestDisplay() {
+        const saved = localStorage.getItem(this.getBestRecordKey());
+        this.bestEl.textContent = saved ? `${saved} mov` : '--';
+    }
+
+    setupBoard() {
+        clearInterval(this.timerInterval);
+        this.timerInterval = null;
+        this.sound.stopBackgroundMusic();
+        this.flippedCards = [];
+        this.matchedPairs = 0;
+        this.totalPairs = this.boardSize / 2;
+        this.moves = 0;
+        this.seconds = 0;
+        this.consecutiveMisses = 0;
+        this.gameStarted = false;
+        this.lockBoard = false;
+        this.peekUsed = false;
+
+        const peekBtn = document.getElementById('peek-btn');
+        peekBtn.disabled = false;
+        peekBtn.style.opacity = '1';
+
+        this.timerEl.textContent = '00:00';
+        this.movesEl.textContent = '0';
+        this.pairsEl.textContent = `0 / ${this.totalPairs}`;
+        const progressEl = document.getElementById('progress-fill');
+        if (progressEl) progressEl.style.width = '0%';
+        this.updateBestDisplay();
+
+        // Prioriza cartas que NÃO foram usadas na última partida para nunca repetir o baralho
+        const allThemeItems = [...THEMES_DATA[this.currentTheme].cards];
+        const freshItems = allThemeItems.filter(item => !this.lastUsedTitles.has(item.title));
+        const repeatedItems = allThemeItems.filter(item => this.lastUsedTitles.has(item.title));
+
+        this.shuffle(freshItems);
+        this.shuffle(repeatedItems);
+
+        const pool = [...freshItems, ...repeatedItems];
+        const selected = pool.slice(0, this.totalPairs);
+        this.lastUsedTitles = new Set(selected.map(item => item.title));
+
+        // Monta o baralho (Associação: Carta Termo + Carta Definição | Clássico: 2 Cartas Iguais)
+        const deck = [];
+        selected.forEach((item, index) => {
+            deck.push({
+                icon: item.icon,
+                title: item.title,
+                sub: item.sub,
+                isClue: false,
+                uid: index * 2,
+                pairKey: item.title
+            });
+
+            if (this.associationMode) {
+                deck.push({
+                    icon: item.clueIcon,
+                    title: item.clueTitle,
+                    sub: item.clueSub,
+                    isClue: true,
+                    uid: index * 2 + 1,
+                    pairKey: item.title
+                });
+            } else {
+                deck.push({
+                    icon: item.icon,
+                    title: item.title,
+                    sub: item.sub,
+                    isClue: false,
+                    uid: index * 2 + 1,
+                    pairKey: item.title
+                });
+            }
+        });
+
+        this.shuffle(deck);
+
+        // Renderiza o grid
+        this.gridEl.className = `memory-grid size-${this.boardSize}`;
+        this.gridEl.innerHTML = '';
+
+        deck.forEach(cardData => {
+            const cardEl = document.createElement('div');
+            cardEl.className = 'card';
+            cardEl.dataset.pair = cardData.pairKey;
+
+            cardEl.innerHTML = `
+                <div class="card-face card-back">
+                    <span class="card-back-icon">${cardData.isClue ? '✦' : '?'}</span>
+                </div>
+                <div class="card-face card-front ${cardData.isClue ? 'clue-variant' : ''}">
+                    <div class="card-emoji">${cardData.icon}</div>
+                    <div class="card-title">${cardData.title}</div>
+                    <div class="card-sub">${cardData.sub}</div>
+                </div>
+            `;
+
+            cardEl.addEventListener('click', () => this.handleCardClick(cardEl));
+            this.gridEl.appendChild(cardEl);
+        });
+    }
+
+    shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+    }
+
+    startTimer() {
+        if (this.gameStarted) return;
+        this.gameStarted = true;
+        this.sound.setThemeScale(this.currentTheme);
+        this.sound.startBackgroundMusic();
+        this.timerInterval = setInterval(() => {
+            this.seconds++;
+            this.timerEl.textContent = this.formatTime(this.seconds);
+        }, 1000);
+    }
+
+    formatTime(totalSec) {
+        const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
+        const secs = String(totalSec % 60).padStart(2, '0');
+        return `${mins}:${secs}`;
+    }
+
+    usePeek() {
+        if (this.peekUsed || this.lockBoard) return;
+        this.peekUsed = true;
+        this.lockBoard = true;
+        this.moves += 2; // Penalidade justa de +2 movimentos ao espiar
+        this.movesEl.textContent = this.moves;
+
+        const peekBtn = document.getElementById('peek-btn');
+        peekBtn.disabled = true;
+        peekBtn.style.opacity = '0.45';
+
+        const unflipped = Array.from(this.gridEl.querySelectorAll('.card:not(.flipped):not(.matched)'));
+        unflipped.forEach(c => c.classList.add('flipped'));
+        this.sound.playFlip();
+
+        setTimeout(() => {
+            unflipped.forEach(c => c.classList.remove('flipped'));
+            this.lockBoard = false;
+        }, 1400);
+    }
+
+    handleCardClick(cardEl) {
+        if (this.lockBoard) return;
+        if (cardEl.classList.contains('flipped') || cardEl.classList.contains('matched')) return;
+
+        this.startTimer();
+        this.sound.playFlip();
+        cardEl.classList.add('flipped');
+        this.flippedCards.push(cardEl);
+
+        if (this.flippedCards.length === 2) {
+            this.moves++;
+            this.movesEl.textContent = this.moves;
+            this.checkMatch();
+        }
+    }
+
+    swapTwoHiddenCards() {
+        const hiddenCards = Array.from(this.gridEl.querySelectorAll('.card:not(.flipped):not(.matched)'));
+        if (hiddenCards.length < 2) return;
+
+        this.shuffle(hiddenCards);
+        const card1 = hiddenCards[0];
+        const card2 = hiddenCards[1];
+
+        const next1 = card1.nextSibling;
+        const next2 = card2.nextSibling;
+        if (next1 === card2) {
+            this.gridEl.insertBefore(card2, card1);
+        } else if (next2 === card1) {
+            this.gridEl.insertBefore(card1, card2);
+        } else {
+            this.gridEl.insertBefore(card1, next2);
+            this.gridEl.insertBefore(card2, next1);
+        }
+    }
+
+    checkMatch() {
+        const [cardA, cardB] = this.flippedCards;
+        const isMatch = cardA.dataset.pair === cardB.dataset.pair;
+
+        if (isMatch) {
+            this.consecutiveMisses = 0;
+            this.sound.playMatch();
+            cardA.classList.add('matched');
+            cardB.classList.add('matched');
+            this.flippedCards = [];
+            this.matchedPairs++;
+            this.pairsEl.textContent = `${this.matchedPairs} / ${this.totalPairs}`;
+            const progressEl = document.getElementById('progress-fill');
+            if (progressEl) {
+                progressEl.style.width = `${Math.round((this.matchedPairs / this.totalPairs) * 100)}%`;
+            }
+
+            if (this.matchedPairs === this.totalPairs) {
+                this.handleVictory();
+            }
+        } else {
+            this.consecutiveMisses++;
+            this.lockBoard = true;
+            this.sound.playMismatch();
+            setTimeout(() => {
+                cardA.classList.add('shake');
+                cardB.classList.add('shake');
+            }, 250);
+
+            setTimeout(() => {
+                cardA.classList.remove('flipped', 'shake');
+                cardB.classList.remove('flipped', 'shake');
+                this.flippedCards = [];
+
+                // Se errar 2 vezes seguidas com o modo ativo, troca 2 cartas fechadas de lugar
+                if (this.shuffleOnMiss && this.consecutiveMisses >= 2) {
+                    this.consecutiveMisses = 0;
+                    this.swapTwoHiddenCards();
+                }
+
+                this.lockBoard = false;
+            }, 850);
+        }
+    }
+
+    handleVictory() {
+        clearInterval(this.timerInterval);
+        this.sound.stopBackgroundMusic();
+        this.sound.playVictory();
+        this.spawnConfetti();
+
+        // Salva recorde de menor número de movimentos
+        const key = this.getBestRecordKey();
+        const prevBest = parseInt(localStorage.getItem(key) || '9999', 10);
+        if (this.moves < prevBest) {
+            localStorage.setItem(key, this.moves);
+            this.updateBestDisplay();
+        }
+
+        // Cálculo de estrelas baseado na eficiência de movimentos
+        const idealMoves = this.totalPairs;
+        let stars = '⭐';
+        if (this.moves <= idealMoves * 1.6) stars = '⭐⭐⭐';
+        else if (this.moves <= idealMoves * 2.3) stars = '⭐⭐';
+
+        const score = Math.max(100, Math.round((this.totalPairs * 350) - (this.moves * 15) - (this.seconds * 3)));
+
+        document.getElementById('victory-stars').textContent = stars;
+        document.getElementById('v-time').textContent = this.formatTime(this.seconds);
+        document.getElementById('v-moves').textContent = this.moves;
+        document.getElementById('v-score').textContent = score;
+        document.getElementById('victory-fact').innerHTML = `💡 <strong>Curiosidade (${THEMES_DATA[this.currentTheme].name}):</strong> ${THEMES_DATA[this.currentTheme].fact}`;
+
+        setTimeout(() => {
+            document.getElementById('victory-modal').classList.add('visible');
+        }, 450);
+    }
+
+    spawnConfetti() {
+        const colors = ['#38bdf8', '#34d399', '#fbbf24', '#e879f9', '#f43f5e'];
+        for (let i = 0; i < 45; i++) {
+            const conf = document.createElement('div');
+            conf.className = 'confetti';
+            conf.style.left = `${Math.random() * 100}vw`;
+            conf.style.background = colors[i % colors.length];
+            conf.style.animationDuration = `${1.6 + Math.random() * 1.8}s`;
+            conf.style.animationDelay = `${Math.random() * 0.3}s`;
+            document.body.appendChild(conf);
+            setTimeout(() => conf.remove(), 3600);
+        }
+    }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    new MemoryQuestGame();
+});
+</script>
+</body>
+</html>
